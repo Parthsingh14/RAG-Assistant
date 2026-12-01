@@ -6,7 +6,9 @@ def route_after_grading(state: GraphState) -> str:
 
     return "rewrite"
 
+MAX_RETRIES = 2
+
 def route_after_rewriting(state: GraphState) -> str:
-    if state["retry_count"] <=1:
+    if state["retry_count"] < MAX_RETRIES:
         return "retrieve"
     return "fallback"

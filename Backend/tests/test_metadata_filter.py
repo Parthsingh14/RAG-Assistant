@@ -7,7 +7,7 @@ retrieval_service = RetrievalService()
 
 question = "What is my GATE score?"
 
-filter = {
+metadata_filter = {
     "filename": {
         "$eq": "Main Resume.pdf"
     }
@@ -16,7 +16,7 @@ filter = {
 results = retrieval_service.retrieve(
     question=question,
     top_k=5,
-    filter=filter
+    metadata_filter=metadata_filter
 )
 
 print("=" * 50)

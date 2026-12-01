@@ -6,7 +6,7 @@ from app.graph.graph import create_graph
 graph = create_graph()
 
 result = graph.invoke({
-    "question": "What is the Neet syllabus?",
+    "question": "What projects are mentioned in my resume?",
     "retry_count": 0
 })
 
