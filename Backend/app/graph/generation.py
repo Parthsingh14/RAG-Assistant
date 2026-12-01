@@ -2,6 +2,8 @@ from app.graph.state import GraphState
 from app.rag.llm.llm_service import LLMService
 from app.rag.prompts.rag_prompt import RAG_PROMPT
 
+from langchain_core.messages import AIMessage
+
 def create_generation_node(llm_service: LLMService):
 
     def build_context(results):
@@ -38,7 +40,10 @@ def create_generation_node(llm_service: LLMService):
 
         return {
             "answer": answer,
-            "sources": sources
+            "sources": sources,
+            "messages": [
+                AIMessage(content=answer)
+            ]
         }
 
 

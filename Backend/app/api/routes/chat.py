@@ -8,6 +8,9 @@ chat_service = ChatService()
 
 @router.post("/", response_model=ChatResponse)
 def chat(request: ChatRequest):
-    result = chat_service.get_answer(request.question)
+    result = chat_service.get_answer(
+        request.question,
+        request.thread_id
+        )
 
     return result

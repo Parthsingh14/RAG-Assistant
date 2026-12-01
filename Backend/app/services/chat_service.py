@@ -1,16 +1,36 @@
 from app.graph.graph import create_graph
-
+from langchain_core.messages import HumanMessage
 
 class ChatService:
     def __init__(self):
         self.graph = create_graph()
 
-    def get_answer(self,question:str):
+    def get_answer(self,question:str, thread_id:str):
 
-        results = self.graph.invoke({
-            "question": question,
-            "retry_count": 0
-        })
+        config = {
+            "configurable" : {
+                "thread_id": thread_id
+            }
+        }
+
+        results = self.graph.invoke(
+            {
+                "question": question,
+                "messages": [
+                    HumanMessage(content=question)
+                ],
+                "retry_count": 0
+            },
+            config=config
+        )
+
+        
+        snapshot = self.graph.get_state(config)
+
+        print("\n--- Conversation History ---")
+
+        for message in snapshot.values.get("messages", []):
+            print(f"{message.type}: {message.content}")
 
 
         return {

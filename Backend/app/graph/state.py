@@ -1,4 +1,7 @@
-from typing import TypedDict
+from typing import TypedDict, Annotated
+
+from langchain_core.messages import AnyMessage
+from langgraph.graph.message import add_messages
 
 class RetrievedDocument(TypedDict):
     id: str
@@ -12,6 +15,7 @@ class RetrievedDocument(TypedDict):
 
 class GraphState(TypedDict, total=False):
     question: str
+    messages: Annotated[list[AnyMessage],add_messages]
     documents: list[RetrievedDocument]
     documents_relevant: bool
     rewritten_question: str

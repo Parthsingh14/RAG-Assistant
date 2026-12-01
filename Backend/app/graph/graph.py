@@ -14,10 +14,18 @@ from app.graph.edges import (
 from app.services.retrieval_service import RetrievalService
 from app.rag.llm.llm_service import LLMService
 
+
+from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.messages import AIMessage
+
 def fallback_node(state: GraphState) -> dict:
+    answer = "I couldn't find enough relevant information in the provided documents to answer this question."
     return {
-        "answer": "I couldn't find enough relevant information in the provided documents to answer this question.",
-        "sources": []
+        "answer": answer,
+        "sources": [],
+        "messages": [
+            AIMessage(content=answer)
+        ]
     }
 
 def create_graph():
@@ -64,7 +72,10 @@ def create_graph():
     workflow.add_edge("fallback", END)
 
     # Compile graph
-    graph = workflow.compile()
+    checkpointer = InMemorySaver()
+    graph = workflow.compile(
+        checkpointer=checkpointer
+    )
     
     return graph
 
