@@ -1,10 +1,12 @@
 from langchain_google_genai import ChatGoogleGenerativeAI
+from sqlalchemy import true
 
 class LLMService:
     def __init__(self):
         self.llm = ChatGoogleGenerativeAI(
             model="gemini-2.5-flash",
             temperature=0,
+            streaming=True,
         )
 
     def generate(self,prompt:str):
