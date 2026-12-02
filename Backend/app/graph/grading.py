@@ -32,8 +32,7 @@ def create_grading_node(llm_service: LLMService):
 
 
         # Call the LLM here
-        response = llm_service.generate(prompt=prompt)
-        answer = response.content.strip().lower()
+        answer = llm_service.generate_text(prompt=prompt).strip().lower()
         
         # Convert the response to True / False
         if answer == "yes":

@@ -4,7 +4,7 @@ from app.rag.llm.llm_service import LLMService
 def create_rewriting_node(llm_service: LLMService):
 
     def rewrite_question(state: GraphState) -> dict:
-        question = state["question"]
+        question = state.get("contextual_question") or state["question"]
         documents = state["documents"]
         retry_count = state["retry_count"]
 
@@ -39,8 +39,8 @@ def create_rewriting_node(llm_service: LLMService):
                 Rewritten question:
             """
 
-        response = llm_service.generate(prompt)
-        rewritten_question = response.content.strip()
+        response = llm_service.generate_text(prompt)
+        rewritten_question = response.strip()
 
         return {
             "rewritten_question": rewritten_question,

@@ -22,3 +22,4 @@ class GraphState(TypedDict, total=False):
     answer: str
     sources: list[dict]
     retry_count: int
+    contextual_question: str

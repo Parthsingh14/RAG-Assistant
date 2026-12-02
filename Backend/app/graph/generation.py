@@ -26,7 +26,7 @@ def create_generation_node(llm_service: LLMService):
         return context, sources
 
     def generation_node(state: GraphState) -> dict:
-        question = state['question']
+        question = state.get("contextual_question") or state['question']
         documents = state['documents']
 
         context , sources = build_context(documents)
@@ -35,8 +35,8 @@ def create_generation_node(llm_service: LLMService):
             "question": question
         })
 
-        response = llm_service.generate(prompt)
-        answer = response.content.strip()
+        response = llm_service.generate_text(prompt)
+        answer = response.strip()
 
         return {
             "answer": answer,

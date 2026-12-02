@@ -5,6 +5,7 @@ from app.graph.nodes import create_retrieval_node
 from app.graph.grading import create_grading_node
 from app.graph.rewriting import create_rewriting_node
 from app.graph.generation import create_generation_node
+from app.graph.contextualization import create_contextualization_node
 
 from app.graph.edges import (
     route_after_grading,
@@ -38,7 +39,7 @@ def create_graph():
     grading_node = create_grading_node(llm_service)
     rewriting_node = create_rewriting_node(llm_service)
     generation_node = create_generation_node(llm_service)
-
+    contextualization_node = create_contextualization_node(llm_service)
     # Create StateGraph
     workflow = StateGraph(GraphState)
 
@@ -47,10 +48,12 @@ def create_graph():
     workflow.add_node("grade", grading_node)
     workflow.add_node("rewrite", rewriting_node)
     workflow.add_node("generate", generation_node)
+    workflow.add_node("contextualize", contextualization_node)
     workflow.add_node("fallback", fallback_node)
 
     # Add edges
-    workflow.add_edge(START,"retrieve")
+    workflow.add_edge(START,"contextualize")
+    workflow.add_edge("contextualize", "retrieve")
     workflow.add_edge("retrieve", "grade")
     workflow.add_conditional_edges(
         "grade",

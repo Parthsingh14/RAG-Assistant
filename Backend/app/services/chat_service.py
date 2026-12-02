@@ -19,7 +19,8 @@ class ChatService:
                 "messages": [
                     HumanMessage(content=question)
                 ],
-                "retry_count": 0
+                "retry_count": 0,
+                "rewritten_question": "",
             },
             config=config
         )
@@ -31,6 +32,7 @@ class ChatService:
 
         for message in snapshot.values.get("messages", []):
             print(f"{message.type}: {message.content}")
+            print("Contextual question:",snapshot.values.get("contextual_question"))
 
 
         return {
