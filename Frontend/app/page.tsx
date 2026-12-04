@@ -31,12 +31,15 @@ export default function Home() {
       }
       setChatLoading(true)
       setChatError("")
+      setAnswer("")
+
 
       const payload = {
-        "question": question.trim()
+        question: question.trim(),
+        thread_id: "frontend-test-thread",
       }
 
-      const response = await fetch("http://127.0.0.1:8000/chat/", {
+      const response = await fetch("http://127.0.0.1:8000/chat/stream", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -46,11 +49,22 @@ export default function Home() {
       if(!response.ok){
         throw new Error("Backend request failed");
       }
+      const reader = response.body?.getReader();
+      if(!reader) {
+        throw new Error("Response stream is not available")
+      }
 
-      const data = await response.json();
-      setAnswer(data.answer)
-      setSources(data.sources)
+      const decoder = new TextDecoder();
+      while(true){
+        const {done,value} = await reader.read();
+        if(done){
+          break;
+        }
 
+        const chunk = decoder.decode(value, {stream: true});
+
+        console.log(chunk);
+      }
     }
     catch(err){
         setChatError("Issue")
