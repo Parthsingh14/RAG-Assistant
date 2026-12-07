@@ -1,38 +1,63 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
+
+type Source = {
+  filename: string | null;
+  page_number: number | null;
+};
+
+type Message = {
+  id: number;
+  role: "user" | "assistant";
+  content: string;
+  sources?: Source[];
+};
+
+function createThreadId() {
+  return `chat-${crypto.randomUUID()}`;
+}
 
 export default function Home() {
-  //health status state
   const [status, setStatus] = useState("");
   const [healthLoading, setHealthLoading] = useState(true);
   const [error, setError] = useState("");
-
-  //chat state
   const [question, setQuestion] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [sources, setSources] = useState<
-    {
-      filename: string | null;
-      page_number: number | null;
-    }[]
-  >([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState("");
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const messageIdRef = useRef(0);
+  const threadIdRef = useRef<string | null>(null);
 
   const sendMessage = async (question: string) => {
     try {
       if (!question.trim()) {
         throw new Error("Input field required");
       }
+
+      const prompt = question.trim();
+      const userMessageId = ++messageIdRef.current;
+      const assistantMessageId = userMessageId + 1;
+      messageIdRef.current = assistantMessageId;
+
+      setMessages((previous) => [
+        ...previous,
+        { id: userMessageId, role: "user", content: prompt },
+        { id: assistantMessageId, role: "assistant", content: "" },
+      ]);
+      setQuestion("");
       setChatLoading(true);
       setChatError("");
-      setAnswer("");
-      setSources([]);
+
+      if (!threadIdRef.current) {
+        threadIdRef.current = createThreadId();
+      }
 
       const payload = {
-        question: question.trim(),
-        thread_id: "frontend-test-thread",
+        question: prompt,
+        thread_id: threadIdRef.current,
       };
 
       const response = await fetch("http://127.0.0.1:8000/chat/stream", {
@@ -52,49 +77,91 @@ export default function Home() {
 
       const decoder = new TextDecoder();
       let buffer = "";
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) {
-          break;
+
+      const processSseEvent = (rawEvent: string) => {
+        const data = rawEvent
+          .split("\n")
+          .filter((line) => line.startsWith("data:"))
+          .map((line) => line.slice(5).trimStart())
+          .join("\n");
+
+        if (!data) return;
+
+        const event = JSON.parse(data) as
+          | { type: "token"; text: string }
+          | { type: "sources"; sources: Source[] };
+
+        if (event.type === "token") {
+          setMessages((previous) =>
+            previous.map((message) =>
+              message.id === assistantMessageId
+                ? {
+                    ...message,
+                    content: message.content + event.text,
+                  }
+                : message,
+            ),
+          );
         }
 
-        buffer += decoder.decode(value, { stream: true });
+        if (event.type === "sources") {
+          setMessages((previous) =>
+            previous.map((message) =>
+              message.id === assistantMessageId
+                ? { ...message, sources: event.sources }
+                : message,
+            ),
+          );
+        }
+      };
 
+      while (true) {
+        const { done, value } = await reader.read();
+
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
         buffer = buffer.replace(/\r\n/g, "\n");
 
         let eventEnd = buffer.indexOf("\n\n");
 
         while (eventEnd !== -1) {
-          const event = buffer.slice(0, eventEnd);
+          const rawEvent = buffer.slice(0, eventEnd);
           buffer = buffer.slice(eventEnd + 2);
 
-          const data = event
-            .split("\n")
-            .filter((line) => line.startsWith("data: "))
-            .map((line) => line.slice(6).replace(/^ /, ""))
-            .join("\n");
-
-          if (data) {
-            const event = JSON.parse(data);
-            if(event.type === "token"){
-              setAnswer((prev) => prev + event.text);
-            }
-            if(event.type === "sources"){
-              setSources(event.sources);
-            }
-          }
+          processSseEvent(rawEvent);
 
           eventEnd = buffer.indexOf("\n\n");
         }
       }
-    } catch (err) {
+
+      // Flush any remaining bytes from the decoder.
+      buffer += decoder.decode();
+      buffer = buffer.replace(/\r\n/g, "\n");
+
+      // Process any complete events still in the buffer.
+      let eventEnd = buffer.indexOf("\n\n");
+
+      while (eventEnd !== -1) {
+        const rawEvent = buffer.slice(0, eventEnd);
+        buffer = buffer.slice(eventEnd + 2);
+
+        processSseEvent(rawEvent);
+
+        eventEnd = buffer.indexOf("\n\n");
+      }
+
+      // Process a final event if the stream ended without a blank-line delimiter.
+      if (buffer.trim()) {
+        processSseEvent(buffer);
+      }
+    } catch {
       setChatError("Issue");
     } finally {
       setChatLoading(false);
     }
   };
 
-  //Checking backend status
   useEffect(() => {
     const checkBackend = async () => {
       try {
@@ -105,7 +172,7 @@ export default function Home() {
 
         const data = await response.json();
         setStatus(data.status);
-      } catch (err) {
+      } catch {
         setError("Could not connect to backend");
       } finally {
         setHealthLoading(false);
@@ -115,53 +182,312 @@ export default function Home() {
     checkBackend();
   }, []);
 
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, chatLoading]);
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "24px";
+      textareaRef.current.style.height = `${Math.min(
+        textareaRef.current.scrollHeight,
+        160,
+      )}px`;
+    }
+  }, [question]);
+
+  const handleSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    if (!chatLoading) {
+      sendMessage(question);
+    }
+  };
+
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      if (!chatLoading) {
+        sendMessage(question);
+      }
+    }
+  };
+
+  const startNewChat = () => {
+    threadIdRef.current = createThreadId();
+    setMessages([]);
+    setQuestion("");
+    setChatError("");
+  };
+
   return (
-    <main>
-      <h1>RAG Knowledge Assistant</h1>
-
-      {healthLoading && <p>Connecting to backend...</p>}
-
-      {!healthLoading && error && <p>{error}</p>}
-
-      {!healthLoading && !error && (
-        <section>
-          <p>Backend status: {status}</p>
-
-          <div>
-            <input
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask a question..."
-            />
-            <button
-              onClick={() => sendMessage(question)}
-              disabled={chatLoading}
-            >
-              {chatLoading ? "Thinking..." : "Send"}
-            </button>
+    <div className="app-shell">
+      <aside className="sidebar" aria-label="Chat sidebar">
+        <div className="brand">
+          <div className="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 7.5h14M5 12h14M5 16.5h14"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+            </svg>
           </div>
+          <span>RAG Assistant</span>
+        </div>
 
-          {chatError && <p>{chatError}</p>}
+        <button
+          className="new-chat-button"
+          type="button"
+          onClick={startNewChat}
+          disabled={chatLoading || !!error}
+        >
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+            />
+          </svg>
+          New conversation
+        </button>
 
-          {answer && (
-            <div>
-              <h2>Answer</h2>
-              <p>{answer}</p>
+        <div className="sidebar-section">
+          <p className="sidebar-label">Current chat</p>
+          {messages.length > 0 ? (
+            <div className="chat-preview">
+              <span className="chat-preview-dot" />
+              <span className="chat-preview-text">
+                {messages.find((message) => message.role === "user")?.content}
+              </span>
             </div>
+          ) : (
+            <p className="empty-history">No recent conversations</p>
           )}
+        </div>
 
-          {sources.length > 0 && (
-            <div>
-              <h3>Sources</h3>
-              {sources.map((source, index) => (
-                <p key={index}>
-                  {source.filename} -- Page {source.page_number}
-                </p>
+        <div className="sidebar-footer">
+          <span className={`status-dot ${error ? "status-dot-error" : ""}`} />
+          <div>
+            <span className="status-label">Backend</span>
+            <span className="status-value">
+              {healthLoading
+                ? "Connecting"
+                : error
+                  ? "Offline"
+                  : status || "Online"}
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      <main className="chat-panel">
+        <header className="chat-header">
+          <div>
+            <p className="header-kicker">Knowledge workspace</p>
+            <h1>RAG Knowledge Assistant</h1>
+          </div>
+          <div
+            className="header-status"
+            title={error || `Backend status: ${status}`}
+          >
+            <span className={`status-dot ${error ? "status-dot-error" : ""}`} />
+            {healthLoading ? "Connecting" : error ? "Offline" : "Online"}
+          </div>
+        </header>
+
+        <section className="conversation" aria-live="polite">
+          {messages.length === 0 ? (
+            <div className="welcome">
+              <div className="welcome-mark" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none">
+                  <path
+                    d="M7 9.5h18M7 16h18M7 22.5h18"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <circle
+                    cx="7"
+                    cy="9.5"
+                    r="1.5"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                  <circle
+                    cx="7"
+                    cy="16"
+                    r="1.5"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                  <circle
+                    cx="7"
+                    cy="22.5"
+                    r="1.5"
+                    fill="currentColor"
+                    stroke="none"
+                  />
+                </svg>
+              </div>
+              <p className="welcome-kicker">RAG Assistant</p>
+              <h2>What would you like to know?</h2>
+              <p className="welcome-copy">
+                Ask a question about the documents in your knowledge base.
+              </p>
+
+              <div className="suggestions">
+                {[
+                  "Summarize the key points",
+                  "What topics are covered?",
+                  "Find the most important details",
+                ].map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() => sendMessage(suggestion)}
+                    disabled={chatLoading || !!error}
+                  >
+                    {suggestion}
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path
+                        d="m7.5 5 5 5-5 5"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="message-list">
+              {messages.map((message) => (
+                <article
+                  key={message.id}
+                  className={`message-row ${message.role === "user" ? "user-row" : "assistant-row"}`}
+                >
+                  {message.role === "assistant" && (
+                    <div className="assistant-avatar" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none">
+                        <path
+                          d="M6 8h12M6 12h12M6 16h12"
+                          stroke="currentColor"
+                          strokeWidth="1.6"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+                  )}
+                  <div className="message-column">
+                    <div className={`message-bubble ${message.role}`}>
+                      {message.content ||
+                        (chatLoading && message.role === "assistant" ? (
+                          <span className="typing" aria-label="Thinking">
+                            <i />
+                            <i />
+                            <i />
+                          </span>
+                        ) : null)}
+                    </div>
+
+                    {message.role === "assistant" &&
+                      message.sources &&
+                      message.sources.length > 0 && (
+                        <div className="sources">
+                          <p>Sources</p>
+                          <div className="source-list">
+                            {message.sources.map((source, index) => (
+                              <div
+                                className="source-item"
+                                key={`${source.filename}-${index}`}
+                              >
+                                <svg
+                                  viewBox="0 0 20 20"
+                                  fill="none"
+                                  aria-hidden="true"
+                                >
+                                  <path
+                                    d="M5.5 3.5h6l3 3v10h-9v-13Z"
+                                    stroke="currentColor"
+                                    strokeWidth="1.25"
+                                    strokeLinejoin="round"
+                                  />
+                                  <path
+                                    d="M11.5 3.5v3h3M7.5 10h5M7.5 13h5"
+                                    stroke="currentColor"
+                                    strokeWidth="1.25"
+                                    strokeLinecap="round"
+                                  />
+                                </svg>
+                                <span>
+                                  {source.filename || "Unknown document"}
+                                  {source.page_number != null &&
+                                    ` · Page ${source.page_number}`}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                  </div>
+                </article>
               ))}
+              {chatError && <p className="chat-error">{chatError}</p>}
+              <div ref={messagesEndRef} />
             </div>
           )}
         </section>
-      )}
-    </main>
+
+        <footer className="composer-area">
+          {error && (
+            <p className="connection-error">Could not connect to backend</p>
+          )}
+          <form className="composer" onSubmit={handleSubmit}>
+            <textarea
+              ref={textareaRef}
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask a question..."
+              rows={1}
+              disabled={!!error}
+            />
+            <button
+              className="send-button"
+              type="submit"
+              disabled={chatLoading || !question.trim() || !!error}
+              aria-label="Send message"
+            >
+              {chatLoading ? (
+                <span className="button-spinner" />
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="m5 12 14-7-4.5 14-3-5-6.5-2Z"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M11.5 14 19 5"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              )}
+            </button>
+          </form>
+          <p className="composer-note">
+            Answers may use retrieved documents and should be verified.
+          </p>
+        </footer>
+      </main>
+    </div>
   );
 }
