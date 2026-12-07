@@ -4,6 +4,8 @@ from app.services.chat_service import ChatService
 
 from fastapi.responses import StreamingResponse
 
+import json
+
 router = APIRouter()
 
 chat_service = ChatService()
@@ -21,11 +23,11 @@ def chat(request: ChatRequest):
 @router.post("/stream")
 def chat_stream(request: ChatRequest):
     def event_generator():
-        for chunk in chat_service.stream_answer(
+        for event in chat_service.stream_answer(
             request.question,
             request.thread_id
         ):
-            yield f"data: {chunk}\n\n"
+            yield f"data: {json.dumps(event)}\n\n"
 
     return StreamingResponse(
         event_generator(),

@@ -1,3 +1,5 @@
+from email.mime import message
+
 from app.graph.graph import create_graph
 from langchain_core.messages import AIMessageChunk, HumanMessage
 
@@ -59,6 +61,8 @@ class ChatService:
             config=config,
             stream_mode = "messages"
         ) :
+            print("NODE:", metadata.get("langgraph_node"))
+            print("MESSAGE:", message.content)
             if metadata.get("langgraph_node") != "generate":
                 continue
 
@@ -78,4 +82,25 @@ class ChatService:
                 text = ""
 
             if text:
-                yield text
+                yield {
+                    "type": "token",
+                    "text": text
+                }
+
+        snapshot = self.graph.get_state(config)
+
+        sources = snapshot.values.get("sources", [])
+        unique_sources = []
+        seen_sources = set()
+        for source in sources:
+            source_key = (
+                source.get("filename"),
+                source.get("page_number"),
+            )
+            if source_key not in seen_sources:
+                seen_sources.add(source_key)
+                unique_sources.append(source)
+        yield {
+            "type": "sources",
+            "sources": unique_sources
+        }
