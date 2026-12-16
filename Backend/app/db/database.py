@@ -24,6 +24,10 @@ class Base(DeclarativeBase):
     pass
 
 
+async def get_db():
+    async with AsyncSessionLocal() as session:
+        yield session
+
 async def test_db_connection():
     async with engine.connect() as connection:
         result = await connection.execute(text("SELECT 1"))

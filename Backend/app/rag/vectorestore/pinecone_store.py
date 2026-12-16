@@ -47,5 +47,13 @@ class PineconeStore:
 
         return formatted_results
 
+
+    def delete_by_document_id(self, document_id: str):
+        self.index.delete(
+            filter={
+                "document_id": document_id
+            }
+        )
+
     def delete_all(self):
         self.index.delete(delete_all=True)
