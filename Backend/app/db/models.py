@@ -1,5 +1,5 @@
 
-from sqlalchemy import String, DateTime
+from sqlalchemy import String, DateTime , UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
@@ -28,4 +28,11 @@ class Document(Base):
         String(50),
         default="uploaded",
         nullable=False
+    )
+
+    vector_document_id: Mapped[str] = mapped_column(
+        String(36),
+        unique = True,
+        nullable = True,
+        index = True
     )

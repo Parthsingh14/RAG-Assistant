@@ -8,12 +8,14 @@ from app.db.models import Document
 async def create_document(
     db: AsyncSession,
     filename: str,
+    vector_document_id: str,
     document_type: str,
     uploaded_by: str | None = None,
     department: str | None = None
 ):
     document = Document(
         filename=filename,
+        vector_document_id = vector_document_id,
         document_type=document_type,
         uploaded_by=uploaded_by,
         department=department

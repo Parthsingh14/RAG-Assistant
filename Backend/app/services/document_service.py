@@ -1,5 +1,6 @@
 
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.rag.vectorestore.pinecone_store import PineconeStore
 
 from app.db import repositories
 
@@ -7,6 +8,7 @@ from app.db import repositories
 async def create_document(
     db: AsyncSession,
     filename: str,
+    vector_document_id: str,
     document_type: str,
     uploaded_by: str | None = None,
     department: str | None = None
@@ -15,6 +17,7 @@ async def create_document(
         document = await repositories.create_document(
             db=db,
             filename=filename,
+            vector_document_id=vector_document_id,
             document_type=document_type,
             uploaded_by=uploaded_by,
             department=department
@@ -40,14 +43,21 @@ async def get_document_by_id(db: AsyncSession, document_id: int):
 
 async def delete_document(db: AsyncSession, document_id: int):
     try:
-        deleted = await repositories.delete_document(
-            db=db,
+        document = await repositories.get_document_by_id(
+            db = db,
             document_id=document_id
         )
 
-        if not deleted:
+        if document is None:
             return False
 
+        vector_document_id = document.vector_document_id
+
+        if vector_document_id:
+            pinecone_store = PineconeStore()
+            pinecone_store.delete_by_document_id(vector_document_id)
+
+        await repositories.delete_document(db=db, document_id=document_id)
         await db.commit()
         return True
 

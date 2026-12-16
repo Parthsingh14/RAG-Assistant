@@ -55,7 +55,7 @@ async def upload_document(file: UploadFile = File(...)):
         with open(file_path, "wb") as buffer:
             shutil.copyfileobj(file.file, buffer)
 
-        stats = ingest_documents(str(file_path))
+        stats = await ingest_documents(str(file_path))
 
         return {
             "message": "Document ingested successfully",

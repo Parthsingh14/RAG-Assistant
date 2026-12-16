@@ -8,7 +8,11 @@ from app.rag.splitters.text_splitter import split_documents
 from app.rag.embeddings.embedding_service import EmbeddingService
 from app.rag.vectorestore.pinecone_store import PineconeStore
 
-def ingest_documents(file_path: str):
+from app.db.database import AsyncSessionLocal
+from app.services.document_service import create_document
+
+
+async def ingest_documents(file_path: str):
 
     filename = Path(file_path).name
     file_extension = Path(file_path).suffix.lower()
@@ -54,6 +58,14 @@ def ingest_documents(file_path: str):
         vectors.append(vector)
 
     pinecone_store.upsert_vectors(vectors)
+
+    async with AsyncSessionLocal() as db:
+            await create_document(
+                db = db,
+                filename=filename,
+                document_type=file_extension.replace(".",""),
+                vector_document_id=document_id
+            )
 
 
     return {
