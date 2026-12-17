@@ -661,3 +661,257 @@ button {
     display: none;
   }
 }
+
+
+/* ---------- Header actions (chat page) ---------- */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  border-radius: 999px;
+  transition: background 0.15s ease;
+}
+
+.header-link:hover {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.header-link svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ---------- Documents page ---------- */
+.docs-page {
+  min-height: 100vh;
+  padding: 32px 20px;
+}
+
+.docs-container {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.docs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.docs-header h1 {
+  margin: 2px 0 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.docs-card {
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 16px;
+  padding: 20px;
+}
+
+.docs-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.docs-card-top h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.docs-card-top p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  opacity: 0.6;
+}
+
+.docs-btn {
+  padding: 8px 14px;
+  font-size: 13px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.docs-btn:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.docs-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.docs-error {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #dc2626;
+  background: color-mix(in srgb, #dc2626 10%, transparent);
+  border-radius: 10px;
+}
+
+.docs-empty {
+  padding: 40px 0;
+  text-align: center;
+  font-size: 14px;
+  opacity: 0.6;
+}
+
+.docs-table-wrap {
+  overflow-x: auto;
+}
+
+.docs-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  text-align: left;
+}
+
+.docs-table th {
+  padding: 10px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0.55;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.docs-table td {
+  padding: 14px 12px;
+  white-space: nowrap;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.docs-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.docs-table tbody tr:hover {
+  background: color-mix(in srgb, currentColor 4%, transparent);
+}
+
+.docs-filename {
+  font-weight: 500;
+}
+
+.docs-tag {
+  padding: 3px 8px;
+  font-size: 11px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+
+.docs-status {
+  padding: 3px 10px;
+  font-size: 12px;
+  color: #16a34a;
+  background: color-mix(in srgb, #16a34a 14%, transparent);
+  border-radius: 999px;
+}
+
+.docs-actions {
+  text-align: right;
+}
+
+.docs-delete {
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #dc2626;
+  background: transparent;
+  border: 1px solid color-mix(in srgb, #dc2626 35%, transparent);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.docs-delete:hover:not(:disabled) {
+  background: color-mix(in srgb, #dc2626 10%, transparent);
+}
+
+.docs-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .docs-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.docs-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.docs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.docs-btn-primary {
+  color: #fff;
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+.docs-btn-primary:hover:not(:disabled) {
+  background: #15803d;
+}
+
+.docs-success {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: #16a34a;
+  background: color-mix(in srgb, #16a34a 12%, transparent);
+  border-radius: 10px;
+}
+
+.docs-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: docs-spin 0.7s linear infinite;
+}
+
+@keyframes docs-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .docs-card-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

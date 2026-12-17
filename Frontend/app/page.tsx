@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
+import DocumentManager from "@/components/DocumentManager";
+import Link from "next/link";
 
 type Source = {
   filename: string | null;
@@ -288,12 +290,35 @@ export default function Home() {
             <p className="header-kicker">Knowledge workspace</p>
             <h1>RAG Knowledge Assistant</h1>
           </div>
-          <div
-            className="header-status"
-            title={error || `Backend status: ${status}`}
-          >
-            <span className={`status-dot ${error ? "status-dot-error" : ""}`} />
-            {healthLoading ? "Connecting" : error ? "Offline" : "Online"}
+
+          <div className="header-actions">
+            <div
+              className="header-status"
+              title={error || `Backend status: ${status}`}
+            >
+              <span
+                className={`status-dot ${error ? "status-dot-error" : ""}`}
+              />
+              {healthLoading ? "Connecting" : error ? "Offline" : "Online"}
+            </div>
+
+            <Link href="/documents" className="header-link">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path
+                  d="M5.5 3.5h6l3 3v10h-9v-13Z"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M11.5 3.5v3h3M7.5 10h5M7.5 13h5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                />
+              </svg>
+              Documents
+            </Link>
           </div>
         </header>
 
@@ -488,6 +513,8 @@ export default function Home() {
           </p>
         </footer>
       </main>
+
+      
     </div>
   );
 }
