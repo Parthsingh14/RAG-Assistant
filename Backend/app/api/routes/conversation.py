@@ -36,7 +36,7 @@ async def get_conversations(
     db: AsyncSession = Depends(get_db),
 ):
     conversations = await repositories.get_all_conversations(db)
-    return 
+    return conversations
 
 @router.get(
     "/{conversation_id}/messages",

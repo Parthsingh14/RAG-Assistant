@@ -42,14 +42,14 @@ class ChatService:
             "sources": results.get("sources", [])
         }
 
-    def stream_answer(self, question:str, thread_id:str):
+    async def stream_answer(self, question:str, thread_id:str):
         config = {
             "configurable" : {
                 "thread_id": thread_id
             }
         }
 
-        for message, metadata in self.graph.stream(
+        async for message, metadata in self.graph.astream(
             {
                 "question": question,
                 "messages": [
