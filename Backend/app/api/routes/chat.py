@@ -6,7 +6,9 @@ from fastapi.responses import StreamingResponse
 
 import json
 
-router = APIRouter()
+router = APIRouter(
+    tags=["Chats"]
+)
 
 chat_service = ChatService()
 
