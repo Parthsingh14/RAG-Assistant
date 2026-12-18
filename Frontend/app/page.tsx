@@ -2,6 +2,13 @@
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import DocumentManager from "@/components/DocumentManager";
+import NewConversationModal from "@/components/NewConversationModal";
+import {
+  Conversation,
+  createConversation,
+  getConversations,
+  getConversationMessages,
+} from "@/services/conversationService";
 import Link from "next/link";
 
 type Source = {
@@ -16,10 +23,6 @@ type Message = {
   sources?: Source[];
 };
 
-function createThreadId() {
-  return `chat-${crypto.randomUUID()}`;
-}
-
 export default function Home() {
   const [status, setStatus] = useState("");
   const [healthLoading, setHealthLoading] = useState(true);
@@ -31,7 +34,64 @@ export default function Home() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const messageIdRef = useRef(0);
-  const threadIdRef = useRef<string | null>(null);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConversationId, setActiveConversationId] = useState<
+    string | null
+  >(null);
+  const [showNewChatModal, setShowNewChatModal] = useState(false);
+  const [messagesLoading, setMessagesLoading] = useState(false);
+
+  const loadConversations = async () => {
+    try {
+      const data = await getConversations();
+      // newest activity first
+      setConversations(
+        [...data].sort(
+          (a, b) =>
+            new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime(),
+        ),
+      );
+    } catch {
+      // sidebar list is non-critical; ignore errors
+    }
+  };
+
+  const selectConversation = async (id: string) => {
+    if (chatLoading || id === activeConversationId) return;
+
+    setActiveConversationId(id);
+    setMessages([]);
+    setChatError("");
+    setMessagesLoading(true);
+
+    try {
+      const data = await getConversationMessages(id);
+      setMessages(
+        data.map((m) => ({
+          id: m.id,
+          role: m.role,
+          content: m.content,
+          sources: m.sources ?? undefined,
+        })),
+      );
+      messageIdRef.current = data.reduce((max, m) => Math.max(max, m.id), 0);
+    } catch {
+      setChatError("Could not load this conversation");
+    } finally {
+      setMessagesLoading(false);
+    }
+  };
+
+  const handleCreateConversation = async (title: string) => {
+    const created = await createConversation(title); // throws -> modal shows error
+    setConversations((previous) => [created, ...previous]);
+    setActiveConversationId(created.id);
+    setMessages([]);
+    messageIdRef.current = 0;
+    setQuestion("");
+    setChatError("");
+    setShowNewChatModal(false);
+  };
 
   const sendMessage = async (question: string) => {
     try {
@@ -53,13 +113,18 @@ export default function Home() {
       setChatLoading(true);
       setChatError("");
 
-      if (!threadIdRef.current) {
-        threadIdRef.current = createThreadId();
+      // If no conversation is open (e.g. a suggestion was clicked), create one automatically
+      let conversationId = activeConversationId;
+      if (!conversationId) {
+        const created = await createConversation(prompt.slice(0, 50));
+        conversationId = created.id;
+        setActiveConversationId(created.id);
+        setConversations((previous) => [created, ...previous]);
       }
 
       const payload = {
         question: prompt,
-        thread_id: threadIdRef.current,
+        thread_id: conversationId, // conversation id is used as the thread id
       };
 
       const response = await fetch("http://127.0.0.1:8000/chat/stream", {
@@ -157,12 +222,15 @@ export default function Home() {
       if (buffer.trim()) {
         processSseEvent(buffer);
       }
+      loadConversations();
     } catch {
       setChatError("Issue");
     } finally {
       setChatLoading(false);
     }
   };
+
+  
 
   useEffect(() => {
     const checkBackend = async () => {
@@ -187,6 +255,10 @@ export default function Home() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, chatLoading]);
+
+  useEffect(() => {
+  loadConversations();
+}, []);
 
   useEffect(() => {
     if (textareaRef.current) {
@@ -215,11 +287,8 @@ export default function Home() {
   };
 
   const startNewChat = () => {
-    threadIdRef.current = createThreadId();
-    setMessages([]);
-    setQuestion("");
-    setChatError("");
-  };
+  setShowNewChatModal(true);
+};
 
   return (
     <div className="app-shell">
@@ -255,19 +324,32 @@ export default function Home() {
           New conversation
         </button>
 
-        <div className="sidebar-section">
-          <p className="sidebar-label">Current chat</p>
-          {messages.length > 0 ? (
-            <div className="chat-preview">
-              <span className="chat-preview-dot" />
-              <span className="chat-preview-text">
-                {messages.find((message) => message.role === "user")?.content}
-              </span>
-            </div>
-          ) : (
-            <p className="empty-history">No recent conversations</p>
-          )}
-        </div>
+       <div className="sidebar-section">
+  <p className="sidebar-label">Conversations</p>
+  {conversations.length > 0 ? (
+    <div className="conversation-list">
+      {conversations.map((conversation) => (
+        <button
+          key={conversation.id}
+          type="button"
+          className={`conversation-item ${
+            conversation.id === activeConversationId
+              ? "conversation-item-active"
+              : ""
+          }`}
+          onClick={() => selectConversation(conversation.id)}
+          disabled={chatLoading}
+          title={conversation.title}
+        >
+          <span className="chat-preview-dot" />
+          <span className="chat-preview-text">{conversation.title}</span>
+        </button>
+      ))}
+    </div>
+  ) : (
+    <p className="empty-history">No recent conversations</p>
+  )}
+</div>
 
         <div className="sidebar-footer">
           <span className={`status-dot ${error ? "status-dot-error" : ""}`} />
@@ -323,7 +405,7 @@ export default function Home() {
         </header>
 
         <section className="conversation" aria-live="polite">
-          {messages.length === 0 ? (
+          {messages.length === 0 && !messagesLoading ? (
             <div className="welcome">
               <div className="welcome-mark" aria-hidden="true">
                 <svg viewBox="0 0 32 32" fill="none">
@@ -513,8 +595,14 @@ export default function Home() {
           </p>
         </footer>
       </main>
-
-      
+    
+    <NewConversationModal
+  open={showNewChatModal}
+  onClose={() => setShowNewChatModal(false)}
+  onCreate={handleCreateConversation}
+/>
+    
+    
     </div>
   );
 }
