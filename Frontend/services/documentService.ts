@@ -24,7 +24,7 @@ export async function uploadDocument(file: File): Promise<UploadResponse> {
   formData.append("file", file); // must match the `file` parameter in FastAPI
 
   // Don't set Content-Type manually, the browser adds the multipart boundary
-  const response = await fetch("http://127.0.0.1:8000/document/upload", {
+  const response = await fetch(`${API_BASE_URL}/document/upload`, {
     method: "POST",
     body: formData,
   });

@@ -41,6 +41,10 @@ export default function Home() {
   const [showNewChatModal, setShowNewChatModal] = useState(false);
   const [messagesLoading, setMessagesLoading] = useState(false);
 
+
+  const API_BASE_URL =
+  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+
   const loadConversations = async () => {
     try {
       const data = await getConversations();
@@ -127,7 +131,7 @@ export default function Home() {
         thread_id: conversationId, // conversation id is used as the thread id
       };
 
-      const response = await fetch("http://127.0.0.1:8000/chat/stream", {
+      const response = await fetch(`${API_BASE_URL}/chat/stream`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -235,7 +239,7 @@ export default function Home() {
   useEffect(() => {
     const checkBackend = async () => {
       try {
-        const response = await fetch("http://127.0.0.1:8000/health");
+        const response = await fetch(`${API_BASE_URL}/health`);
         if (!response.ok) {
           throw new Error("Backend request failed");
         }
