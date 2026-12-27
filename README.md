@@ -4,7 +4,7 @@ An enterprise-style Agentic RAG application that allows users to upload internal
 
 ## 🚀 Live Demo
 
-- **Frontend:** [Add your Vercel URL]
+- **Frontend:** https://rag-assistant-frontend-nine.vercel.app
 - **Backend API:** https://rag-assistant-backend-9i0h.onrender.com
 - **API Documentation:** https://rag-assistant-backend-9i0h.onrender.com/docs
 - **GitHub Repository:** https://github.com/Parthsingh14/RAG-Assistant
@@ -12,6 +12,8 @@ An enterprise-style Agentic RAG application that allows users to upload internal
 > Note: The backend is hosted on Render's free tier and may take some time to wake up after inactivity.
 
 ---
+
+![Architectural Diagram](assests/Architecture%20Diagram.png)
 
 ## 📌 Project Overview
 
