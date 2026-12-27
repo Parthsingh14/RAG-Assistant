@@ -1,6 +1,8 @@
 from dotenv import load_dotenv
 load_dotenv()  # Load environment variables from .env file
 
+from app.core.config import settings
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -27,7 +29,7 @@ app.include_router(chat_router, prefix="/chat")
 app.include_router(convo_router, prefix="/conversation")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=[settings.FRONTEND_URL],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
